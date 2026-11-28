@@ -89,3 +89,4 @@ jobs:
           path: output/*.aab
           retention-days: 7
           if-no-files-found: error
+# Avvio controllato della compilazione firmata, senza pubblicazione.
