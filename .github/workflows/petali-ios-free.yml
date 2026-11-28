@@ -1,7 +1,7 @@
 name: Petali iOS - GitHub Actions gratuito
 on:
   push:
-    branches: [feature/petali-regali-gif-fedelta-20261128]
+    branches: [feature/petali-firebase-integrazione-20261128]
     paths: ['.github/workflows/petali-ios-free.yml']
   workflow_dispatch:
     inputs:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 45
     env:
       MODE: check
-      SOURCE_SHA: 36e829a31d05b30b9701ee199c8b3c3c8027798f
+      SOURCE_SHA: 439cb62abcf3384a2a92cf257b944fc924700627
       PETALI_ADS_PLATFORM: ios
       PETALI_ADMOB_IOS_APP_ID: "ca-app-pub-7468719367826803~6209976584"
       PETALI_ADMOB_IOS_REWARDED_ID: "ca-app-pub-7468719367826803/7139914873"
@@ -47,6 +47,7 @@ jobs:
         working-directory: source/android-snapshot-2026-10-27
         env:
           REVENUECAT_IOS_PUBLIC_KEY: ${{ secrets.REVENUECAT_IOS_PUBLIC_KEY }}
+          PETALI_FIREBASE_API_KEY: ${{ vars.PETALI_FIREBASE_API_KEY }}
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
@@ -58,6 +59,7 @@ jobs:
           export PETALI_ADS_MODE=test
           if [ "$MODE" = live ]; then export PETALI_ADS_MODE=live; fi
           node native/configure-ads.mjs web
+          test -n "$PETALI_FIREBASE_API_KEY" || { echo "::error::Manca la variabile PETALI_FIREBASE_API_KEY"; exit 1; }
           npm run build:bridge
           npx cap add ios
           npx cap sync ios
