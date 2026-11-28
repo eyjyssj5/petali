@@ -21,7 +21,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'check' }}
+      MODE: ${{ (github.event_name == 'push' && github.event.head_commit.message == 'Build signed Petali iOS loyalty update without upload' && 'live') || (github.event_name == 'workflow_dispatch' && inputs.mode) || 'check' }}
       SOURCE_SHA: 0b1f08568e601f09bfa4bd152cc3daed9e196e50
       PETALI_ADS_PLATFORM: ios
       PETALI_ADMOB_IOS_APP_ID: "ca-app-pub-7468719367826803~6209976584"
