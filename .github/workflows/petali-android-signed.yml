@@ -1,0 +1,91 @@
+name: Petali Android - AAB firmato Google Play
+on:
+  push:
+    branches: [feature/petali-firebase-integrazione-20261128]
+    paths: ['.github/workflows/petali-android-signed.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signed-aab:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Build signed Petali Android update without upload'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SOURCE_SHA: 0b1f08568e601f09bfa4bd152cc3daed9e196e50
+      PETALI_ANDROID_VERSION_CODE: ${{ vars.PETALI_ANDROID_VERSION_CODE }}
+      PETALI_FIREBASE_API_KEY: ${{ vars.PETALI_FIREBASE_API_KEY }}
+      PETALI_ADS_PLATFORM: android
+      PETALI_ADS_MODE: live
+      PETALI_ADMOB_ANDROID_APP_ID: ${{ vars.PETALI_ADMOB_ANDROID_APP_ID }}
+      PETALI_ADMOB_ANDROID_REWARDED_ID: ${{ vars.PETALI_ADMOB_ANDROID_REWARDED_ID }}
+    steps:
+      - name: Verifica configurazione prima di compilare
+        env:
+          KS: ${{ secrets.PETALI_ANDROID_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.PETALI_ANDROID_KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.PETALI_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for n in KS SP KP PETALI_FIREBASE_API_KEY PETALI_ADMOB_ANDROID_APP_ID PETALI_ADMOB_ANDROID_REWARDED_ID PETALI_ANDROID_VERSION_CODE; do
+            test -n "${!n:-}" || { echo "::error::Configurazione mancante: $n"; exit 1; }
+          done
+          [[ "$PETALI_ANDROID_VERSION_CODE" =~ ^[0-9]+$ ]]
+          test "$PETALI_ANDROID_VERSION_CODE" -gt 20261124
+          test "$PETALI_ANDROID_VERSION_CODE" -le 2100000000
+      - uses: actions/checkout@v4
+        with:
+          repository: eyjyssj5/petali-privacy
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test e configurazione reale Android
+        working-directory: source/android-snapshot-2026-10-27
+        run: |
+          set -euo pipefail
+          python3 verifica_petali.py
+          npm ci --no-audit --no-fund
+          npm install --save-exact @capacitor-community/admob@8.4.2 --no-audit --no-fund
+          npm test
+          node native/configure-ads.mjs web
+          npm run build:bridge
+          npx cap sync android
+          node native/configure-ads.mjs native
+          printf '\nandroid.useAndroidX=true\nandroid.enableJetifier=true\n' >> android/gradle.properties
+      - name: Firma con chiave originale Petali e compila
+        working-directory: source/android-snapshot-2026-10-27/android
+        env:
+          PETALI_KEYSTORE: ${{ secrets.PETALI_ANDROID_KEYSTORE_BASE64 }}
+          CM_KEYSTORE_PASSWORD: ${{ secrets.PETALI_ANDROID_KEYSTORE_PASSWORD }}
+          CM_KEY_PASSWORD: ${{ secrets.PETALI_ANDROID_KEY_PASSWORD }}
+          CM_KEY_ALIAS: petali
+        run: |
+          set -euo pipefail
+          umask 077
+          export CM_KEYSTORE_PATH="$RUNNER_TEMP/petali-original.jks"
+          trap 'rm -f "$CM_KEYSTORE_PATH"' EXIT
+          printf '%s' "$PETALI_KEYSTORE" | base64 --decode > "$CM_KEYSTORE_PATH"
+          unset PETALI_KEYSTORE
+          test -s "$CM_KEYSTORE_PATH"
+          keytool -list -keystore "$CM_KEYSTORE_PATH" -storepass:env CM_KEYSTORE_PASSWORD -alias "$CM_KEY_ALIAS" >/dev/null
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace bundleRelease
+          aab=app/build/outputs/bundle/release/app-release.aab
+          test -s "$aab"
+          jarsigner -verify "$aab" | tee "$RUNNER_TEMP/petali-signature.txt"
+          grep -q 'jar verified' "$RUNNER_TEMP/petali-signature.txt"
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$aab" "$GITHUB_WORKSPACE/output/Petali-Android-$PETALI_ANDROID_VERSION_CODE.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Petali-Android-Play-firmato
+          path: output/*.aab
+          retention-days: 7
+          if-no-files-found: error
