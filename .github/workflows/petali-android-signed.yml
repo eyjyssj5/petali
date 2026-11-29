@@ -71,10 +71,14 @@ jobs:
           umask 077
           export CM_KEYSTORE_PATH="$RUNNER_TEMP/petali-original.jks"
           trap 'rm -f "$CM_KEYSTORE_PATH"' EXIT
-          printf '%s' "$PETALI_KEYSTORE" | base64 --decode > "$CM_KEYSTORE_PATH"
+          printf '%s' "$PETALI_KEYSTORE" | base64 --decode > "$CM_KEYSTORE_PATH" || { echo "::error::Base64 del keystore non valido"; exit 1; }
           unset PETALI_KEYSTORE
-          test -s "$CM_KEYSTORE_PATH"
-          keytool -list -keystore "$CM_KEYSTORE_PATH" -storepass:env CM_KEYSTORE_PASSWORD -alias "$CM_KEY_ALIAS" >/dev/null
+          test -s "$CM_KEYSTORE_PATH" || { echo "::error::Keystore decodificato vuoto"; exit 1; }
+          echo "Verifica apertura keystore originale"
+          keytool -list -keystore "$CM_KEYSTORE_PATH" -storepass:env CM_KEYSTORE_PASSWORD || { echo "::error::Impossibile aprire il keystore originale: controllare file e password"; exit 1; }
+          echo "Verifica alias originale"
+          keytool -list -keystore "$CM_KEYSTORE_PATH" -storepass:env CM_KEYSTORE_PASSWORD -alias "$CM_KEY_ALIAS" || { echo "::error::Alias petali non trovato o non leggibile"; exit 1; }
+          echo "Keystore e alias verificati; avvio Gradle"
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace bundleRelease
           aab=app/build/outputs/bundle/release/app-release.aab
