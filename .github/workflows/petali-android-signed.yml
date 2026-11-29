@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SOURCE_SHA: a5f3738549295d4996f425674afb19b9b36f7236
+      SOURCE_SHA: 0ed1cd515c683e6652e61e3a160227dbcb4e81bf
       PETALI_ANDROID_VERSION_CODE: ${{ vars.PETALI_ANDROID_VERSION_CODE }}
       PETALI_FIREBASE_API_KEY: ${{ vars.PETALI_FIREBASE_API_KEY }}
       PETALI_ADS_PLATFORM: android
@@ -31,8 +31,8 @@ jobs:
             test -n "${!n:-}" || { echo "::error::Configurazione mancante: $n"; exit 1; }
           done
           [[ "$PETALI_ANDROID_VERSION_CODE" =~ ^[0-9]+$ ]]
-          if [ "$PETALI_ANDROID_VERSION_CODE" -lt 20261130 ]; then
-            export PETALI_ANDROID_VERSION_CODE=20261130
+          if [ "$PETALI_ANDROID_VERSION_CODE" -lt 20261201 ]; then
+            export PETALI_ANDROID_VERSION_CODE=20261201
           fi
           echo "PETALI_ANDROID_VERSION_CODE=$PETALI_ANDROID_VERSION_CODE" >> "$GITHUB_ENV"
           test "$PETALI_ANDROID_VERSION_CODE" -gt 20261124
