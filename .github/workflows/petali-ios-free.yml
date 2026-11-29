@@ -21,8 +21,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      MODE: ${{ (github.event_name == 'push' && github.event.head_commit.message == 'Build signed Petali iOS loyalty update without upload' && 'live') || (github.event_name == 'workflow_dispatch' && inputs.mode) || 'check' }}
-      SOURCE_SHA: 0b1f08568e601f09bfa4bd152cc3daed9e196e50
+      MODE: ${{ (github.event_name == 'push' && (github.event.head_commit.message == 'Build signed Petali iOS loyalty update without upload' || github.event.head_commit.message == 'Build corrected Petali iOS wallet and upload to TestFlight only') && 'live') || (github.event_name == 'workflow_dispatch' && inputs.mode) || 'check' }}
+      SOURCE_SHA: a5f3738549295d4996f425674afb19b9b36f7236
       PETALI_ADS_PLATFORM: ios
       PETALI_ADMOB_IOS_APP_ID: "ca-app-pub-7468719367826803~6209976584"
       PETALI_ADMOB_IOS_REWARDED_ID: "ca-app-pub-7468719367826803/7139914873"
@@ -170,7 +170,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Caricamento Apple facoltativo
-        if: env.MODE != 'check' && github.event_name == 'workflow_dispatch' && inputs.upload == true
+        if: env.MODE != 'check' && ((github.event_name == 'workflow_dispatch' && inputs.upload == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Build corrected Petali iOS wallet and upload to TestFlight only'))
         env:
           ASC_KEY_ID: ${{ secrets.PETALI_ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.PETALI_ASC_ISSUER_ID }}
