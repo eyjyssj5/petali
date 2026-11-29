@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 45
     env:
       MODE: ${{ (github.event_name == 'push' && (github.event.head_commit.message == 'Build signed Petali iOS loyalty update without upload' || github.event.head_commit.message == 'Build corrected Petali iOS wallet and upload to TestFlight only') && 'live') || (github.event_name == 'workflow_dispatch' && inputs.mode) || 'check' }}
-      SOURCE_SHA: a5f3738549295d4996f425674afb19b9b36f7236
+      SOURCE_SHA: 0ed1cd515c683e6652e61e3a160227dbcb4e81bf
       PETALI_ADS_PLATFORM: ios
       PETALI_ADMOB_IOS_APP_ID: "ca-app-pub-7468719367826803~6209976584"
       PETALI_ADMOB_IOS_REWARDED_ID: "ca-app-pub-7468719367826803/7139914873"
@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          npm install --save-exact @capacitor-community/admob@8.4.2 --no-audit --no-fund
+          npm install --save-exact @capacitor-community/admob@8.4.2 @capacitor/share@8 @capacitor/filesystem@8 --no-audit --no-fund
           npm test
           if [ "$MODE" != check ]; then
             test -n "$REVENUECAT_IOS_PUBLIC_KEY" || { echo "::error::Manca il secret REVENUECAT_IOS_PUBLIC_KEY"; exit 1; }
@@ -147,6 +147,19 @@ jobs:
             settings['PROVISIONING_PROFILE_SPECIFIER'] = ENV.fetch('PROFILE_UUID')
             settings.delete('PROVISIONING_PROFILE')
           end
+          require 'fileutils'
+          privacy_source = '../../native/PrivacyInfo.xcprivacy'
+          privacy_dest = 'App/PrivacyInfo.xcprivacy'
+          abort 'Privacy manifest mancante' unless File.file?(privacy_source)
+          if File.exist?(privacy_dest)
+            abort 'Privacy manifest preesistente diverso: unire le dichiarazioni senza sovrascriverle' unless File.binread(privacy_dest) == File.binread(privacy_source)
+          else
+            FileUtils.cp(privacy_source, privacy_dest)
+          end
+          app_group = project.main_group.find_subpath('App', false)
+          abort 'Gruppo App non trovato' unless app_group
+          privacy_ref = app_group.files.find { |file| file.path == 'PrivacyInfo.xcprivacy' } || app_group.new_file('PrivacyInfo.xcprivacy')
+          target.resources_build_phase.add_file_reference(privacy_ref, true)
           project.save
           RUBY
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Petali.xcarchive" archive
