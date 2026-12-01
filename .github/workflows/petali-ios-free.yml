@@ -21,8 +21,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 45
     env:
-      MODE: check
-      SOURCE_SHA: 36e829a31d05b30b9701ee199c8b3c3c8027798f
+      MODE: ${{ inputs.mode || 'check' }}
+      SOURCE_SHA: 0ed1cd515c683e6652e61e3a160227dbcb4e81bf
       PETALI_ADS_PLATFORM: ios
       PETALI_ADMOB_IOS_APP_ID: "ca-app-pub-7468719367826803~6209976584"
       PETALI_ADMOB_IOS_REWARDED_ID: "ca-app-pub-7468719367826803/7139914873"
@@ -62,6 +62,12 @@ jobs:
           npx cap add ios
           npx cap sync ios
           node native/configure-ads.mjs native
+          if [ "$MODE" = live ]; then
+            node --input-type=module -e 'import fs from "node:fs"; import vm from "node:vm"; const s={window:{}}; vm.runInNewContext(fs.readFileSync("gioco/ad-config.js","utf8"),s); const a=s.window.PetaliAdConfig; if(a.test!==false || a.ios!==process.env.PETALI_ADMOB_IOS_REWARDED_ID || a.ios.includes("3940256099942544")) process.exit(1);'
+            cmp gioco/ad-config.js ios/App/App/public/ad-config.js
+            test "$(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' ios/App/App/Info.plist)" = "$PETALI_ADMOB_IOS_APP_ID"
+            echo "AdMob iOS: produzione verificata (test=false)"
+          fi
           ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
           mkdir -p "$ICON_DIR"
           tmp="$(mktemp -d)"
