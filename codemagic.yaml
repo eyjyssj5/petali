@@ -18,9 +18,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-ios-credit-store-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin d76a559309c95714d74d999d8f5fb1a90a0a63ce
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach d76a559309c95714d74d999d8f5fb1a90a0a63ce
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "d76a559309c95714d74d999d8f5fb1a90a0a63ce"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 4eb5a715f2629e3b75c4489ffd318d72075b7128
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 4eb5a715f2629e3b75c4489ffd318d72075b7128
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "4eb5a715f2629e3b75c4489ffd318d72075b7128"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
@@ -51,6 +51,7 @@ workflows:
           npx cap add ios
           npx cap sync ios
           python3 native/install-ios-credit-store.py
+          python3 -c 'import json; assert "PetaliCreditStorePlugin" in json.load(open("ios/App/App/capacitor.config.json"))["packageClassList"]'
           # Validate copied web assets, not only the Git checkout.
           python3 - <<'PYASSETS'
           from pathlib import Path
@@ -140,6 +141,7 @@ workflows:
                   assert 'id="petali-language-options"' in html and 'id="petali-wallet-buy"' in html,file
               assert b'petali-shared-menu' in z.read(prefix+'public/index.html')
               assert b'petali-shared-menu' in z.read(prefix+'public/15-fiori-3d/index.html')
+              assert 'PetaliCreditStorePlugin' in json.loads(z.read(prefix+'capacitor.config.json'))['packageClassList']
               assert b'panel.hidden=true' in z.read(prefix+'public/shared-menu.js')
               assert b"addEventListener('touchstart',outside" in z.read(prefix+'public/shared-menu.js')
               assert b'CREDIT_PRODUCTS_NOT_FOUND' in z.read(prefix+'public/wallet.js')
