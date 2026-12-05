@@ -129,7 +129,7 @@ workflows:
           test -s "$CM_EXPORT_DIR/Petali-1.2.0-TestFlight.ipa"
           # Verify the exported signed IPA itself.
           python3 - "$CM_EXPORT_DIR/Petali-1.2.0-TestFlight.ipa" <<'PYIPA'
-          import zipfile,sys,plistlib,re
+          import zipfile,sys,plistlib,re,json
           with zipfile.ZipFile(sys.argv[1]) as z:
               candidates=[n for n in z.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist',n)]
               assert len(candidates)==1,'Expected one iOS application'
