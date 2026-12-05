@@ -18,9 +18,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-ios-credit-store-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 0fc7e4f99052cc04c3202c895f616345266c10dd
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 0fc7e4f99052cc04c3202c895f616345266c10dd
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "0fc7e4f99052cc04c3202c895f616345266c10dd"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 4ca1036539d2b7267d09a438dd324d6c83fe5079
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 4ca1036539d2b7267d09a438dd324d6c83fe5079
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "4ca1036539d2b7267d09a438dd324d6c83fe5079"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
@@ -143,6 +143,8 @@ workflows:
               assert b'petali-shared-menu' in z.read(prefix+'public/15-fiori-3d/index.html')
               assert 'PetaliCreditStorePlugin' in json.loads(z.read(prefix+'capacitor.config.json'))['packageClassList']
               assert b'panel.hidden=true' in z.read(prefix+'public/shared-menu.js')
+              assert b'p_wallet_environment' in z.read(prefix+'public/wallet.js')
+              assert b'walletEnvironment' in z.read(prefix+'public/native-bridge.js')
               assert b"addEventListener('touchstart',outside" in z.read(prefix+'public/shared-menu.js')
               assert b'CREDIT_PRODUCTS_NOT_FOUND' in z.read(prefix+'public/wallet.js')
               assert b'<button type="button" id="petali-privacy-menu-toggle"' in z.read(prefix+'public/index.html')
