@@ -51,6 +51,21 @@ workflows:
           npx cap add ios
           npx cap sync ios
           python3 native/install-ios-credit-store.py
+          # Validate copied web assets, not only the Git checkout.
+          python3 - <<'PYASSETS'
+          from pathlib import Path
+          import re
+          root=Path('ios/App/App/public')
+          for file in ('index.html','15-fiori-3d/index.html'):
+              html=(root/file).read_text()
+              assert 'id="petali-language-options"' in html, f'Missing language submenu: {file}'
+              assert 'id="petali-wallet-buy"' in html, f'Missing buy credits button: {file}'
+              group=re.search(r'<details id="petali-language-options"[^>]*>(.*?)</details>',html,re.S)
+              assert group and group.group(1).count('data-lingua=')==16, f'Invalid language submenu: {file}'
+          assert 'creditMenuEnabled' in (root/'wallet.js').read_text()
+          assert 'PetaliCreditStore' in (root/'native-bridge.js').read_text()
+          print('VERIFICATO: menu Lingua e Compra crediti presenti nei file iOS copiati')
+          PYASSETS
           grep -q 'registerPluginInstance(PetaliCreditStorePlugin())' ios/App/App/AppDelegate.swift
           test -s node_modules/@capacitor/filesystem/package.json
           test -s node_modules/@capacitor/share/package.json
@@ -102,6 +117,22 @@ workflows:
           mkdir -p "$CM_EXPORT_DIR"
           cp "$IPA" "$CM_EXPORT_DIR/Petali-1.2.0-TestFlight.ipa"
           test -s "$CM_EXPORT_DIR/Petali-1.2.0-TestFlight.ipa"
+          # Verify the exported signed IPA itself.
+          python3 - "$CM_EXPORT_DIR/Petali-1.2.0-TestFlight.ipa" <<'PYIPA'
+          import zipfile,sys,plistlib,re
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              candidates=[n for n in z.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist',n)]
+              assert len(candidates)==1,'Expected one iOS application'
+              prefix=candidates[0].removesuffix('Info.plist')
+              info=plistlib.loads(z.read(candidates[0]))
+              assert info['CFBundleIdentifier']=='com.aivevia.petali'
+              for file in ('index.html','15-fiori-3d/index.html'):
+                  html=z.read(prefix+'public/'+file).decode()
+                  assert 'id="petali-language-options"' in html and 'id="petali-wallet-buy"' in html,file
+              assert b'creditMenuEnabled' in z.read(prefix+'public/wallet.js')
+              assert b'PetaliCreditStore' in z.read(prefix+'public/native-bridge.js')
+              print('IPA VERIFICATA: menu Lingua + Compra crediti; versione',info['CFBundleShortVersionString'],'build',info['CFBundleVersion'])
+          PYIPA
     artifacts:
       - $CM_EXPORT_DIR/Petali-1.2.0-TestFlight.ipa
       - /tmp/xcodebuild_logs/*.log
