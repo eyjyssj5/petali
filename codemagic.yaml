@@ -18,9 +18,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-ios-credit-store-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin cc1a6d7c68e9903a68ea6666363cd68afa7e8ae5
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach cc1a6d7c68e9903a68ea6666363cd68afa7e8ae5
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "cc1a6d7c68e9903a68ea6666363cd68afa7e8ae5"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 41f25bd6fb73428440501fb7e4abb89a54d9f2f1
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 41f25bd6fb73428440501fb7e4abb89a54d9f2f1
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "41f25bd6fb73428440501fb7e4abb89a54d9f2f1"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
