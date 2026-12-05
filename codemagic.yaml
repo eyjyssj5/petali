@@ -18,9 +18,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-ios-credit-store-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 3062591fde51dba1a7970f4a5fc9ff8e0fce810a
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 3062591fde51dba1a7970f4a5fc9ff8e0fce810a
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "3062591fde51dba1a7970f4a5fc9ff8e0fce810a"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin d76a559309c95714d74d999d8f5fb1a90a0a63ce
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach d76a559309c95714d74d999d8f5fb1a90a0a63ce
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "d76a559309c95714d74d999d8f5fb1a90a0a63ce"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
@@ -65,6 +65,7 @@ workflows:
           assert (root/'shared-menu.css').is_file() and (root/'shared-menu.js').is_file()
           assert 'CREDIT_PRODUCTS_NOT_FOUND' in (root/'wallet.js').read_text()
           assert 'panel.hidden=true' in (root/'shared-menu.js').read_text()
+          assert "addEventListener('touchstart',outside" in (root/'shared-menu.js').read_text()
           for file in ('index.html','15-fiori-3d/index.html'):
               html=(root/file).read_text()
               assert 'petali-shared-menu' in html and 'shared-menu.css' in html and 'shared-menu.js' in html
@@ -140,6 +141,7 @@ workflows:
               assert b'petali-shared-menu' in z.read(prefix+'public/index.html')
               assert b'petali-shared-menu' in z.read(prefix+'public/15-fiori-3d/index.html')
               assert b'panel.hidden=true' in z.read(prefix+'public/shared-menu.js')
+              assert b"addEventListener('touchstart',outside" in z.read(prefix+'public/shared-menu.js')
               assert b'CREDIT_PRODUCTS_NOT_FOUND' in z.read(prefix+'public/wallet.js')
               assert b'<button type="button" id="petali-privacy-menu-toggle"' in z.read(prefix+'public/index.html')
               assert b'<button type="button" id="petali-privacy-menu-toggle"' in z.read(prefix+'public/15-fiori-3d/index.html')
