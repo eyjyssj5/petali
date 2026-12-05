@@ -1,0 +1,47 @@
+name: Import CC0 flower models
+on:
+  push:
+    branches: [feature/petali-fiori-3d-20261205]
+    paths: ['.github/workflows/import-flower-models.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and validate GLB models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p design/flower-models
+          curl --fail --location --retry 2 --max-time 120 'https://cdn.mint.gg/owned-artifacts/71823bac03b9fe6874a0a5fba3b584d9681394b7f788045e99f0492f1a4f91fe' -o design/flower-models/red-rose.glb
+          curl --fail --location --retry 2 --max-time 120 'https://grab3d.com/dl/rose-bouquet/rose-bouquet.glb' -o design/flower-models/rose-bouquet.glb
+          curl --fail --location --retry 2 --max-time 120 'https://3d-api.freegameui.net/files/models/nature-flower-kit/5b6fa3f69994/glb.glb?dl=1' -o design/flower-models/nature-flower-kit.glb
+          python3 - <<'PY'
+          import json, pathlib, struct
+          for p in pathlib.Path('design/flower-models').glob('*.glb'):
+              b = p.read_bytes()
+              magic, version, length, chunk, kind = struct.unpack_from('<4sIIII', b)
+              assert magic == b'glTF' and version == 2 and length == len(b) and kind == 0x4e4f534a, p
+              data = json.loads(b[20:20+chunk])
+              assert data.get('meshes'), p
+              print(p, len(b), len(data['meshes']))
+          PY
+          (cd design/flower-models && sha256sum *.glb > SHA256SUMS)
+          cat > design/flower-models/README.md <<'EOF'
+          # PETALI — modelli candidati, non ancora integrati nell'app
+          Tutti i modelli sono dichiarati CC0 1.0 nelle rispettive schede:
+          - red-rose.glb: https://mint.gg/free-3d-models/red-rose-flower
+          - rose-bouquet.glb: https://grab3d.com/models/props/rose-bouquet/
+          - nature-flower-kit.glb: https://3d.freegameui.net/en/models/nature-flower-kit
+          Licenza: https://creativecommons.org/publicdomain/zero/1.0/
+          Da verificare visivamente e su Android/iOS prima di sostituire i fiori esistenti.
+          EOF
+      - name: Commit verified assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add design/flower-models
+          git diff --cached --quiet || git commit -m "Add validated CC0 flower GLB candidates"
+          git push origin HEAD:feature/petali-fiori-3d-20261205
