@@ -18,9 +18,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-fiori-3d-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 6021a6fc511b5395e3e4e86cc1be0fca22505879
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 6021a6fc511b5395e3e4e86cc1be0fca22505879
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "6021a6fc511b5395e3e4e86cc1be0fca22505879"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 5549d5c752ed3ddbec58c508602f007b30ac8f07
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 5549d5c752ed3ddbec58c508602f007b30ac8f07
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "5549d5c752ed3ddbec58c508602f007b30ac8f07"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
@@ -45,11 +45,14 @@ workflows:
           export PETALI_ADMOB_IOS_APP_ID=ca-app-pub-7468719367826803~6209976584
           export PETALI_ADMOB_IOS_REWARDED_ID=ca-app-pub-7468719367826803/7139914873
           python3 tests/legendary-test.py
-          npm install --save-exact @capacitor-community/admob@8.4.2 --no-audit --no-fund
+          npm install --save-exact @capacitor-community/admob@8.4.2 @capacitor/filesystem@8.1.2 @capacitor/share@8.0.1 --no-audit --no-fund
           node native/configure-ads.mjs web
           npm run build:bridge
           npx cap add ios
           npx cap sync ios
+          test -s node_modules/@capacitor/filesystem/package.json
+          test -s node_modules/@capacitor/share/package.json
+          npx cap ls ios
           node native/configure-ads.mjs native
           # Icona iOS: usa sips, nativo macOS, senza compilare script Swift.
           # Il passaggio intermedio JPEG rimuove l'alpha: App Store richiede un'icona opaca.
