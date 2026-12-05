@@ -1,0 +1,41 @@
+{
+  "bundleId": "com.aivevia.petali",
+  "status": "draft-not-activated",
+  "currency": "EUR",
+  "baseTerritory": "ITA",
+  "products": [
+    {
+      "id": "com.aivevia.petali.credits100",
+      "type": "CONSUMABLE",
+      "credits": 100,
+      "targetPrice": "0.99"
+    },
+    {
+      "id": "com.aivevia.petali.credits300",
+      "type": "CONSUMABLE",
+      "credits": 300,
+      "targetPrice": "1.99"
+    },
+    {
+      "id": "com.aivevia.petali.credits1000",
+      "type": "CONSUMABLE",
+      "credits": 1000,
+      "targetPrice": "4.99"
+    }
+  ],
+  "serverCatalog": [
+    {
+      "id": "com.aivevia.petali.credits100",
+      "credits": 100
+    },
+    {
+      "id": "com.aivevia.petali.credits300",
+      "credits": 300
+    },
+    {
+      "id": "com.aivevia.petali.credits1000",
+      "credits": 1000
+    }
+  ],
+  "note": "Target prices must be configured and verified in App Store Connect. The app displays Apple's localized price. This file does not create products, authorize live charges, or deploy the worker."
+}
