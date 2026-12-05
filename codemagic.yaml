@@ -1,6 +1,6 @@
 workflows:
   petali-ios-testflight:
-    name: Petali 1.2.0 - iOS TestFlight
+    name: Petali 1.2.0 - iOS TestFlight (crediti)
     instance_type: mac_mini_m2
     max_build_duration: 120
     integrations:
@@ -17,10 +17,10 @@ workflows:
       - name: Recupera sorgenti Petali per iPhone
         script: |
           set -euo pipefail
-          git clone --depth 1 --branch feature/petali-fiori-3d-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin c214363023cba3d81054fb4590e52c049d4d8a06
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach c214363023cba3d81054fb4590e52c049d4d8a06
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "c214363023cba3d81054fb4590e52c049d4d8a06"
+          git clone --depth 1 --branch feature/petali-ios-credit-store-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin cc1a6d7c68e9903a68ea6666363cd68afa7e8ae5
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach cc1a6d7c68e9903a68ea6666363cd68afa7e8ae5
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "cc1a6d7c68e9903a68ea6666363cd68afa7e8ae5"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
@@ -50,6 +50,8 @@ workflows:
           npm run build:bridge
           npx cap add ios
           npx cap sync ios
+          python3 native/install-ios-credit-store.py
+          grep -q 'registerPluginInstance(PetaliCreditStorePlugin())' ios/App/App/AppDelegate.swift
           test -s node_modules/@capacitor/filesystem/package.json
           test -s node_modules/@capacitor/share/package.json
           npx cap ls ios
