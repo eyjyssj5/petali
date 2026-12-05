@@ -18,9 +18,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-fiori-3d-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 42508ce535326e45ccfc8b20f4b2adb0e4a1c3e6
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 42508ce535326e45ccfc8b20f4b2adb0e4a1c3e6
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "42508ce535326e45ccfc8b20f4b2adb0e4a1c3e6"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 6021a6fc511b5395e3e4e86cc1be0fca22505879
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 6021a6fc511b5395e3e4e86cc1be0fca22505879
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "6021a6fc511b5395e3e4e86cc1be0fca22505879"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
@@ -103,7 +103,7 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false
         submit_to_app_store: false
 
   petali-android-play:
