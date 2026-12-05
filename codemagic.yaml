@@ -18,9 +18,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-ios-credit-store-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin b85f51b55f4db3ce1dac1414058093e3127d3907
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach b85f51b55f4db3ce1dac1414058093e3127d3907
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "b85f51b55f4db3ce1dac1414058093e3127d3907"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 3062591fde51dba1a7970f4a5fc9ff8e0fce810a
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 3062591fde51dba1a7970f4a5fc9ff8e0fce810a
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "3062591fde51dba1a7970f4a5fc9ff8e0fce810a"
       - name: Prepara progetto iOS
         script: |
           set -euo pipefail
@@ -63,9 +63,13 @@ workflows:
               group=re.search(r'<details id="petali-language-options"[^>]*>(.*?)</details>',html,re.S)
               assert group and group.group(1).count('data-lingua=')==16, f'Invalid language submenu: {file}'
           assert (root/'shared-menu.css').is_file() and (root/'shared-menu.js').is_file()
+          assert 'CREDIT_PRODUCTS_NOT_FOUND' in (root/'wallet.js').read_text()
+          assert 'panel.hidden=true' in (root/'shared-menu.js').read_text()
           for file in ('index.html','15-fiori-3d/index.html'):
               html=(root/file).read_text()
               assert 'petali-shared-menu' in html and 'shared-menu.css' in html and 'shared-menu.js' in html
+              assert '<button type="button" id="petali-privacy-menu-toggle"' in html
+              assert 'id="petali-menu-panel" class="petali-menu-panel" hidden' in html
           assert 'creditMenuEnabled' in (root/'wallet.js').read_text()
           assert 'PetaliCreditStore' in (root/'native-bridge.js').read_text()
           print('VERIFICATO: menu Lingua e Compra crediti presenti nei file iOS copiati')
@@ -135,7 +139,10 @@ workflows:
                   assert 'id="petali-language-options"' in html and 'id="petali-wallet-buy"' in html,file
               assert b'petali-shared-menu' in z.read(prefix+'public/index.html')
               assert b'petali-shared-menu' in z.read(prefix+'public/15-fiori-3d/index.html')
-              assert b'function close()' in z.read(prefix+'public/shared-menu.js')
+              assert b'panel.hidden=true' in z.read(prefix+'public/shared-menu.js')
+              assert b'CREDIT_PRODUCTS_NOT_FOUND' in z.read(prefix+'public/wallet.js')
+              assert b'<button type="button" id="petali-privacy-menu-toggle"' in z.read(prefix+'public/index.html')
+              assert b'<button type="button" id="petali-privacy-menu-toggle"' in z.read(prefix+'public/15-fiori-3d/index.html')
               assert b'.petali-shared-menu' in z.read(prefix+'public/shared-menu.css')
               assert b'creditMenuEnabled' in z.read(prefix+'public/wallet.js')
               assert b'PetaliCreditStore' in z.read(prefix+'public/native-bridge.js')
