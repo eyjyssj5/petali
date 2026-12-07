@@ -179,9 +179,9 @@ workflows:
         script: |
           set -euo pipefail
           git clone --depth 1 --branch feature/petali-android-120-20261207 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 26f93d3a9c60bd0b406cbc3c442bd3cf56985e5a
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 26f93d3a9c60bd0b406cbc3c442bd3cf56985e5a
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "26f93d3a9c60bd0b406cbc3c442bd3cf56985e5a"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin af3df035f632bb43fa214beeb574c9efccff737a
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach af3df035f632bb43fa214beeb574c9efccff737a
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "af3df035f632bb43fa214beeb574c9efccff737a"
       - name: Controlla chiave di firma PETALI
         script: |
           set -euo pipefail
