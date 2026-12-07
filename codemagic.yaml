@@ -173,15 +173,15 @@ workflows:
       node: v22.11.0
       java: 21
       vars:
-        PETALI_ANDROID_VERSION_CODE: "20261205"
+        PETALI_ANDROID_VERSION_CODE: "20261207"
     scripts:
       - name: Scarica sorgenti PETALI 1.2.0
         script: |
           set -euo pipefail
-          git clone --depth 1 --branch feature/petali-fiori-3d-20261205 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 42508ce535326e45ccfc8b20f4b2adb0e4a1c3e6
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 42508ce535326e45ccfc8b20f4b2adb0e4a1c3e6
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "42508ce535326e45ccfc8b20f4b2adb0e4a1c3e6"
+          git clone --depth 1 --branch feature/petali-android-120-20261207 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin 26f93d3a9c60bd0b406cbc3c442bd3cf56985e5a
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach 26f93d3a9c60bd0b406cbc3c442bd3cf56985e5a
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "26f93d3a9c60bd0b406cbc3c442bd3cf56985e5a"
       - name: Controlla chiave di firma PETALI
         script: |
           set -euo pipefail
@@ -219,7 +219,7 @@ workflows:
           export PETALI_ADMOB_IOS_APP_ID=ca-app-pub-7468719367826803~6209976584
           export PETALI_ADMOB_IOS_REWARDED_ID=ca-app-pub-7468719367826803/7139914873
           python3 tests/legendary-test.py
-          npm install --save-exact @capacitor-community/admob@8.4.2 --no-audit --no-fund
+          npm install --save-exact @capacitor-community/admob@8.4.2 @capacitor/filesystem@8.1.2 @capacitor/share@8.0.1 --no-audit --no-fund
           node native/configure-ads.mjs web
           npm run build:bridge
           npx cap sync android
@@ -235,6 +235,33 @@ workflows:
           jarsigner -verify "$BUNDLE" 2>&1 | tee "$CM_EXPORT_DIR/Petali-Fiori-1.2.0-signature-check.log"
           grep -q "jar verified" "$CM_EXPORT_DIR/Petali-Fiori-1.2.0-signature-check.log"
           unzip -tq "$BUNDLE" >/dev/null
+          # Verify the exported signed AAB itself, not just the source checkout.
+          python3 - "$BUNDLE" <<'PYAAB'
+          import zipfile,pathlib,re,json,os
+          root=pathlib.Path('../gioco')
+          with zipfile.ZipFile(os.sys.argv[1]) as z:
+              for file in ('index.html','15-fiori-3d/index.html','shared-menu.css','shared-menu.js','wallet.js','wallet-i18n.js','paywall.js','rewards.js','regali.js','special-flowers.js','15-fiori-3d/catalogo.json','native-bridge.js','wallet-config.js','ad-config.js'):
+                  data=z.read('base/assets/public/'+file)
+                  assert data==(root/file).read_bytes(), 'Asset changed in package: '+file
+              for file in ('index.html','15-fiori-3d/index.html'):
+                  h=z.read('base/assets/public/'+file).decode()
+                  assert 'id="petali-menu-panel" class="petali-menu-panel" hidden' in h
+                  group=re.search(r'<details id="petali-language-options"[^>]*>(.*?)</details>',h,re.S)
+                  assert group and group.group(1).count('data-lingua=')==16
+              bridge=z.read('base/assets/public/native-bridge.js')
+              assert b'PetaliBilling' in bridge and b'PetaliShare' in bridge
+              assert b'panel.hidden=true' in z.read('base/assets/public/shared-menu.js')
+              special=z.read('base/assets/public/special-flowers.js')
+              for id in (b'magnolia',b'fiore-di-loto',b'narciso',b'middlemist-red'):
+                  assert id in special
+              ad=z.read('base/assets/public/ad-config.js').decode()
+              assert '"test":false' in ad and '"android":' in ad and '3940256099942544' not in ad
+              assert os.environ['PETALI_ADMOB_ANDROID_REWARDED_ID'] in ad
+              wallet=z.read('base/assets/public/wallet-config.js').decode()
+              assert os.environ['PETALI_FIREBASE_API_KEY'] in wallet
+              assert 'https://petali-credits.eyjyssj.workers.dev' in wallet
+              print('AAB VERIFICATO: nuovi menu, 16 lingue, fiori speciali, account, AdMob live, billing e condivisione Android.')
+          PYAAB
           cp "$BUNDLE" "$CM_EXPORT_DIR/Petali-Fiori-1.2.0-Play-FIRMATO.aab"
           shasum -a 256 "$CM_EXPORT_DIR/Petali-Fiori-1.2.0-Play-FIRMATO.aab"
     artifacts:
