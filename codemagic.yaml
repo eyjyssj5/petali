@@ -164,7 +164,7 @@ workflows:
         submit_to_app_store: false
 
   petali-android-play:
-    name: Petali 1.2.0 - Android AAB firmato
+    name: Petali 1.2.0 - Android R8 (test manuale)
     instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
@@ -173,15 +173,15 @@ workflows:
       node: v22.11.0
       java: 21
       vars:
-        PETALI_ANDROID_VERSION_CODE: "20261207"
+        PETALI_ANDROID_VERSION_CODE: "20261211"
     scripts:
       - name: Scarica sorgenti PETALI 1.2.0
         script: |
           set -euo pipefail
-          git clone --depth 1 --branch feature/petali-android-120-20261207 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
-          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin af3df035f632bb43fa214beeb574c9efccff737a
-          git -C "$CM_BUILD_DIR/petali-build" checkout --detach af3df035f632bb43fa214beeb574c9efccff737a
-          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "af3df035f632bb43fa214beeb574c9efccff737a"
+          git clone --depth 1 --branch feature/petali-android-r8-20261211 https://github.com/eyjyssj5/petali-privacy.git "$CM_BUILD_DIR/petali-build"
+          git -C "$CM_BUILD_DIR/petali-build" fetch --depth 1 origin f3883752d91055fbcbe29b7bea65601abbe03b0d
+          git -C "$CM_BUILD_DIR/petali-build" checkout --detach f3883752d91055fbcbe29b7bea65601abbe03b0d
+          test "$(git -C "$CM_BUILD_DIR/petali-build" rev-parse HEAD)" = "f3883752d91055fbcbe29b7bea65601abbe03b0d"
       - name: Controlla chiave di firma PETALI
         script: |
           set -euo pipefail
@@ -204,6 +204,7 @@ workflows:
           cd "$CM_BUILD_DIR/petali-build/android-snapshot-2026-10-27"
           python3 verifica_petali.py
           npm ci --no-audit --no-fund
+          node --check gioco/15-fiori-3d/player.js
           npm test
           export PETALI_ADS_PLATFORM=android
           export PETALI_ADS_MODE=live
@@ -232,6 +233,25 @@ workflows:
           ./gradlew --no-daemon --stacktrace bundleRelease 2>&1 | tee "$CM_EXPORT_DIR/Petali-Fiori-1.2.0-AAB-build.log"
           BUNDLE="app/build/outputs/bundle/release/app-release.aab"
           test -s "$BUNDLE"
+          MAPPING="app/build/outputs/mapping/release"
+          test -s "$MAPPING/mapping.txt"
+          mkdir -p "$CM_EXPORT_DIR/r8"
+          for name in mapping.txt configuration.txt seeds.txt usage.txt resources.txt; do
+            if [ -f "$MAPPING/$name" ]; then
+              cp "$MAPPING/$name" "$CM_EXPORT_DIR/r8/$name"
+            fi
+          done
+          python3 - "$BUNDLE" "$CM_EXPORT_DIR/r8/dex-report.json" <<'PYDEX'
+          import json, os, re, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              dex = [{"file": x.filename, "bytes": x.file_size, "compressed_bytes": x.compress_size}
+                     for x in z.infolist() if re.fullmatch(r"[^/]+/dex/classes[0-9]*\.dex", x.filename)]
+          assert dex, "DEX assenti nell'AAB"
+          report = {"aab_bytes": os.path.getsize(sys.argv[1]), "dex_total_bytes": sum(x["bytes"] for x in dex), "dex": dex}
+          with open(sys.argv[2], "w") as f:
+              json.dump(report, f, indent=2)
+          print(json.dumps(report, indent=2))
+          PYDEX
           jarsigner -verify "$BUNDLE" 2>&1 | tee "$CM_EXPORT_DIR/Petali-Fiori-1.2.0-signature-check.log"
           grep -q "jar verified" "$CM_EXPORT_DIR/Petali-Fiori-1.2.0-signature-check.log"
           unzip -tq "$BUNDLE" >/dev/null
@@ -268,3 +288,4 @@ workflows:
       - $CM_EXPORT_DIR/Petali-Fiori-1.2.0-Play-FIRMATO.aab
       - $CM_EXPORT_DIR/Petali-Fiori-1.2.0-AAB-build.log
       - $CM_EXPORT_DIR/Petali-Fiori-1.2.0-signature-check.log
+      - $CM_EXPORT_DIR/r8/*
